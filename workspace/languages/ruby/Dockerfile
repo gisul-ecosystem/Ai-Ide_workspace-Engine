@@ -1,6 +1,6 @@
 # Ruby with Bundler, RSpec (plus its JUnit formatter), Minitest and RuboCop on the base workspace image.
 #   docker build -f workspace/languages/ruby/Dockerfile -t aaptor/aiws-workspace-ruby:dev .
-ARG BASE=aaptor/aiws-workspace:dev
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
 FROM ${BASE}
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ruby-full build-essential libyaml-dev \

@@ -1,10 +1,10 @@
 # Java and Kotlin: Temurin JDK 21 (default) and JDK 17, Maven 3.9 and Gradle 8 on top of the base workspace image.
 # Build context is the engine repo root:
 #   docker build -f workspace/languages/java/Dockerfile -t aaptor/aiws-workspace-java:dev .
-ARG BASE=aaptor/aiws-workspace:dev
-FROM maven:3.9-eclipse-temurin-21 AS maven
-FROM gradle:8-jdk21 AS gradle
-FROM eclipse-temurin:17-jdk AS jdk17
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
+FROM docker.io/maven:3.9-eclipse-temurin-21 AS maven
+FROM docker.io/gradle:8-jdk21 AS gradle
+FROM docker.io/eclipse-temurin:17-jdk AS jdk17
 FROM ${BASE}
 USER root
 COPY --from=maven /opt/java/openjdk /opt/java/openjdk

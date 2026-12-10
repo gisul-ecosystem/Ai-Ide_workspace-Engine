@@ -1,6 +1,6 @@
 # C# / F# / .NET: SDK 8 and SDK 10 (both runtimes) on top of the base workspace image.
 #   docker build -f workspace/languages/dotnet/Dockerfile -t aaptor/aiws-workspace-dotnet:dev .
-ARG BASE=aaptor/aiws-workspace:dev
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS sdk8
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS sdk10
 FROM ${BASE}

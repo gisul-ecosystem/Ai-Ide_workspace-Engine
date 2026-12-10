@@ -3,16 +3,16 @@
 # single-language images exactly. Language servers start only when their files are opened, so a
 # candidate pays the memory of the language they use, not all of them.
 #   docker build -f workspace/languages/any/Dockerfile -t aaptor/aiws-workspace-any:dev .
-ARG BASE=aaptor/aiws-workspace:dev
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
 ARG TAG=dev
-FROM aaptor/aiws-workspace-java:${TAG} AS java
-FROM aaptor/aiws-workspace-go:${TAG} AS go
-FROM aaptor/aiws-workspace-dotnet:${TAG} AS dotnet
-FROM aaptor/aiws-workspace-rust:${TAG} AS rust
-FROM aaptor/aiws-workspace-cpp:${TAG} AS cpp
-FROM aaptor/aiws-workspace-php:${TAG} AS php
-FROM aaptor/aiws-workspace-ruby:${TAG} AS ruby
-FROM composer:2 AS composer
+FROM docker.io/aaptor/aiws-workspace-java:${TAG} AS java
+FROM docker.io/aaptor/aiws-workspace-go:${TAG} AS go
+FROM docker.io/aaptor/aiws-workspace-dotnet:${TAG} AS dotnet
+FROM docker.io/aaptor/aiws-workspace-rust:${TAG} AS rust
+FROM docker.io/aaptor/aiws-workspace-cpp:${TAG} AS cpp
+FROM docker.io/aaptor/aiws-workspace-php:${TAG} AS php
+FROM docker.io/aaptor/aiws-workspace-ruby:${TAG} AS ruby
+FROM docker.io/composer:2 AS composer
 
 # The language images already hold their extensions: copy them instead of downloading again (Open VSX
 # is slow for the big ones), and merge each image's extensions.json registry.

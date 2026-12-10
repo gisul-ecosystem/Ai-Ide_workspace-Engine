@@ -16,13 +16,13 @@ class Settings(BaseSettings):
 
     # Base workspace image (JavaScript, TypeScript, Python). Other languages use
     # f"{workspace_image_prefix}-{language}:{workspace_image_tag}", built from workspace/languages/.
-    workspace_image: str = "aaptor/aiws-workspace:dev"
-    workspace_image_prefix: str = "aaptor/aiws-workspace"
+    workspace_image: str = "docker.io/aaptor/aiws-workspace:dev"
+    workspace_image_prefix: str = "docker.io/aaptor/aiws-workspace"
     workspace_image_tag: str = "dev"
     # Semgrep, gitleaks, npm audit and pip-audit for the evaluation's security scan (scanner/).
-    scanner_image: str = "aaptor/aiws-scanner:dev"
+    scanner_image: str = "docker.io/aaptor/aiws-scanner:dev"
     # Runs the admin's Playwright tests for "browser" test mode (built from playwright/).
-    playwright_image: str = "aaptor/aiws-playwright:dev"
+    playwright_image: str = "docker.io/aaptor/aiws-playwright:dev"
     # SonarQube for the quality step. An empty admin password turns the step off.
     sonar_url: str = "http://aiws-sonarqube:9000"
     sonar_container: str = "aiws-sonarqube"
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # Memory for the scanner's JVM. Without a cap it sizes itself from the 3 GB container limit.
     sonar_scanner_java_opts: str = "-Xmx512m -XX:+UseSerialGC"
     sonar_scanner_image: str = (
-        "sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"  # CLI 8.5.0
+        "docker.io/sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"  # CLI 8.5.0
     )
     # Containers the engine attaches to each workspace's private network.
     gateway_container: str = "aiws-gateway"

@@ -4,10 +4,10 @@
 # root and the submission mounted read-only. The code scan has no network; the dependency audit
 # reaches only the registries and OSV through Squid.
 #   docker build -t aaptor/aiws-scanner:dev scanner
-FROM zricethezav/gitleaks:v8.28.0 AS gitleaks
+FROM docker.io/zricethezav/gitleaks:v8.28.0 AS gitleaks
 FROM ghcr.io/google/osv-scanner:v2.7.1 AS osv
 
-FROM semgrep/semgrep:1.187.0
+FROM docker.io/semgrep/semgrep:1.187.0
 USER root
 RUN apk add --no-cache nodejs npm \
     && python3 -m venv /opt/pip-audit && /opt/pip-audit/bin/pip install --no-cache-dir pip-audit==2.9.0 \

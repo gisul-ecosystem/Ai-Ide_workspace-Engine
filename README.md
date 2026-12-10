@@ -25,9 +25,7 @@ Docker on the machine it runs on.
 
 ```bash
 cp .env.example .env        # fill in the values; AIWS_ENGINE_KEY must match Aaptor's
-docker build -f workspace/Dockerfile -t aaptor/aiws-workspace:dev .
-docker build -t aaptor/aiws-scanner:dev scanner
-docker build -t aaptor/aiws-playwright:dev playwright   # browser tests (Playwright + Chromium)
+scripts/build-images.sh     # every image; CONTAINER_CLI=podman for Podman
 docker compose up -d --build
 ```
 
@@ -38,7 +36,8 @@ LiteLLM takes a few seconds to start; creating a workspace before then fails wit
 Every push to `main` deploys to the engine server through
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml), on a self-hosted runner registered
 to this repository on the server. The workflow copies the code to `/home/gisuladmin/ai-workspace-engine`
-(leaving the server's `.env` alone), builds every image with [scripts/build-images.sh](scripts/build-images.sh) (the first
+(leaving the server's `.env` alone), builds every image (names written out in full, as Podman
+needs) with [scripts/build-images.sh](scripts/build-images.sh) (the first
 run takes hours, later ones reuse the cache), starts and waits for the health check. It also runs
 from the Actions tab (**Run workflow**).
 

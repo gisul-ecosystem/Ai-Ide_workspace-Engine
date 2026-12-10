@@ -1,7 +1,7 @@
 # PHP 8 and Composer on the base workspace image.
 #   docker build -f workspace/languages/php/Dockerfile -t aaptor/aiws-workspace-php:dev .
-ARG BASE=aaptor/aiws-workspace:dev
-FROM composer:2 AS composer
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
+FROM docker.io/composer:2 AS composer
 FROM ${BASE}
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \

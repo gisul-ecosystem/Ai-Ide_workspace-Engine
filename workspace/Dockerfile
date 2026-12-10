@@ -5,12 +5,12 @@
 # proxy. This is the base image (JavaScript, TypeScript and Python); workspace/languages/* add other
 # toolchains on top of it, so all of them share these layers. Build context is the engine repo root.
 
-FROM node:22-alpine AS extension
+FROM docker.io/node:22-alpine AS extension
 WORKDIR /ext
 COPY workspace/extension/ .
 RUN npx --yes @vscode/vsce@3 package --allow-missing-repository --skip-license -o /aiws-workspace.vsix
 
-FROM codercom/code-server:4.146.0
+FROM docker.io/codercom/code-server:4.146.0
 
 USER root
 RUN apt-get update \

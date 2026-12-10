@@ -1,7 +1,7 @@
 # Rust (stable, with clippy and rustfmt) and cargo-nextest (JUnit reports) on the base workspace image.
 #   docker build -f workspace/languages/rust/Dockerfile -t aaptor/aiws-workspace-rust:dev .
-ARG BASE=aaptor/aiws-workspace:dev
-FROM rust:1 AS rust
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
+FROM docker.io/rust:1 AS rust
 RUN rustup component add clippy rustfmt rust-src \
     && curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C /usr/local/cargo/bin
 FROM ${BASE}

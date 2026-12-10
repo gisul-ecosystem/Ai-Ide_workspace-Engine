@@ -1,5 +1,5 @@
 # Session API for the AI development workspace. Build context is this folder.
-FROM python:3.12-slim
+FROM docker.io/python:3.12-slim
 WORKDIR /srv
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY requirements.txt .

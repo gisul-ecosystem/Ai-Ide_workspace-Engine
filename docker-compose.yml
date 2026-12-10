@@ -1,7 +1,5 @@
 # AI workspace engine for Aaptor's AI-Assisted Development competency. Runs on its own Docker host.
-#   docker build -f workspace/Dockerfile -t aaptor/aiws-workspace:dev .
-#   docker build -t aaptor/aiws-scanner:dev scanner
-#   docker build -t aaptor/aiws-playwright:dev playwright
+#   scripts/build-images.sh   (CONTAINER_CLI=podman on the engine server)
 #   docker compose up -d --build
 # Candidate workspaces are not in this file: the engine starts one container per attempt.
 name: aiws
@@ -24,7 +22,7 @@ services:
     restart: unless-stopped
 
   aiws-gateway:
-    image: nginx:1.27-alpine
+    image: docker.io/nginx:1.27-alpine
     container_name: aiws-gateway
     ports: ["8090:80"]
     volumes:
@@ -48,7 +46,7 @@ services:
     restart: unless-stopped
 
   aiws-litellm-db:
-    image: postgres:16-alpine
+    image: docker.io/postgres:16-alpine
     container_name: aiws-litellm-db
     environment:
       POSTGRES_USER: litellm
@@ -59,7 +57,7 @@ services:
     restart: unless-stopped
 
   aiws-squid:
-    image: ubuntu/squid:6.6-24.04_beta
+    image: docker.io/ubuntu/squid:6.6-24.04_beta
     container_name: aiws-squid
     volumes:
       - ./squid/squid.conf:/etc/squid/squid.conf:ro
@@ -69,7 +67,7 @@ services:
   # Code quality for evaluations. Only the engine and short-lived scanner containers reach it; it
   # has no published port. Needs vm.max_map_count >= 262144 on the Docker host.
   aiws-sonarqube:
-    image: sonarqube:26.12.0.136340-community@sha256:94ee8e7807f7eabc591eb00000a71d6d4e13327e631a3af0cd9b8abe2d3d6be6
+    image: docker.io/sonarqube:26.12.0.136340-community@sha256:94ee8e7807f7eabc591eb00000a71d6d4e13327e631a3af0cd9b8abe2d3d6be6
     container_name: aiws-sonarqube
     environment:
       SONAR_JDBC_URL: jdbc:postgresql://aiws-sonar-db:5432/sonar
@@ -86,7 +84,7 @@ services:
     restart: unless-stopped
 
   aiws-sonar-db:
-    image: postgres:16-alpine
+    image: docker.io/postgres:16-alpine
     container_name: aiws-sonar-db
     environment:
       POSTGRES_USER: sonar
@@ -97,7 +95,7 @@ services:
     restart: unless-stopped
 
   aiws-redis:
-    image: redis:7-alpine
+    image: docker.io/redis:7-alpine
     container_name: aiws-redis
     volumes: [aiws_redis:/data]
     networks: [aiws-core]

@@ -1,7 +1,7 @@
 # Go 1.25 with gotestsum (JUnit reports) on top of the base workspace image.
 #   docker build -f workspace/languages/go/Dockerfile -t aaptor/aiws-workspace-go:dev .
-ARG BASE=aaptor/aiws-workspace:dev
-FROM golang:1.25 AS go
+ARG BASE=docker.io/aaptor/aiws-workspace:dev
+FROM docker.io/golang:1.25 AS go
 # Pinned: newer gopls needs a newer Go than this image ships (v0.22+ needs Go 1.26).
 ARG GOPLS_VERSION=v0.21.1
 ARG DLV_VERSION=v1.27.2
