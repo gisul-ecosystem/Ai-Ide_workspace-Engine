@@ -4,6 +4,8 @@
 # Candidate workspaces are not in this file: the engine starts one container per attempt.
 name: aiws
 
+# restart: always, not unless-stopped: Podman 4 restarts only "always" containers after a
+# reboot (podman-restart.service), so unless-stopped services stay down until redeployed.
 services:
   aiws-api:
     build: .
@@ -19,7 +21,7 @@ services:
       - aiws_data:/data
     depends_on: [aiws-redis, aiws-litellm]
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   aiws-gateway:
     image: docker.io/nginx:1.27-alpine
@@ -29,7 +31,7 @@ services:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on: [aiws-api]
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   aiws-litellm:
     image: ghcr.io/berriai/litellm:main-stable
@@ -43,7 +45,7 @@ services:
       - ./litellm/config.yaml:/app/config.yaml:ro
     depends_on: [aiws-litellm-db]
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   aiws-litellm-db:
     image: docker.io/postgres:16-alpine
@@ -54,7 +56,7 @@ services:
       POSTGRES_DB: litellm
     volumes: [aiws_litellm_db:/var/lib/postgresql/data]
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   aiws-squid:
     image: docker.io/ubuntu/squid:6.6-24.04_beta
@@ -62,7 +64,7 @@ services:
     volumes:
       - ./squid/squid.conf:/etc/squid/squid.conf:ro
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   # Code quality for evaluations. Only the engine and short-lived scanner containers reach it; it
   # has no published port. Needs vm.max_map_count >= 262144 on the Docker host.
@@ -81,7 +83,7 @@ services:
     depends_on: [aiws-sonar-db]
     mem_limit: 4g
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   aiws-sonar-db:
     image: docker.io/postgres:16-alpine
@@ -92,14 +94,14 @@ services:
       POSTGRES_DB: sonar
     volumes: [aiws_sonar_db:/var/lib/postgresql/data]
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
   aiws-redis:
     image: docker.io/redis:7-alpine
     container_name: aiws-redis
     volumes: [aiws_redis:/data]
     networks: [aiws-core]
-    restart: unless-stopped
+    restart: always
 
 networks:
   aiws-core:
