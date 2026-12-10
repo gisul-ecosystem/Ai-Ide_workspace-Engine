@@ -1,0 +1,89 @@
+# Aaptor's own rules for Java submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: java-command-injection
+    languages: [java]
+    severity: ERROR
+    message: A shell command is built from a non-constant string. Pass a fixed program and an argument list to ProcessBuilder.
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec("..." + $X, ...)
+      - pattern: Runtime.getRuntime().exec(String.format(...), ...)
+      - pattern: new ProcessBuilder("sh", "-c", $X, ...)
+      - pattern: new ProcessBuilder("bash", "-c", $X, ...)
+      - pattern: new ProcessBuilder("cmd", "/c", $X, ...)
+    metadata: {category: injection}
+
+  - id: java-sql-string-concat
+    languages: [java]
+    severity: ERROR
+    message: SQL built by joining strings. Use a PreparedStatement with ? parameters.
+    pattern-either:
+      - pattern: ($S $STMT).executeQuery("..." + $X)
+      - pattern: ($S $STMT).execute("..." + $X)
+      - pattern: ($S $STMT).executeUpdate("..." + $X)
+      - pattern: $STMT.executeQuery(String.format(...))
+      - pattern: $STMT.executeUpdate(String.format(...))
+      - pattern: $CONN.prepareStatement("..." + $X, ...)
+      - pattern: $EM.createQuery("..." + $X, ...)
+      - pattern: $EM.createNativeQuery("..." + $X, ...)
+      - pattern: $JDBC.queryForList("..." + $X, ...)
+      - pattern: $JDBC.update("..." + $X, ...)
+    metadata: {category: injection}
+
+  - id: java-unsafe-deserialization
+    languages: [java]
+    severity: ERROR
+    message: ObjectInputStream.readObject on outside data can run attacker code. Use a data format such as JSON.
+    pattern: (ObjectInputStream $O).readObject()
+    metadata: {category: deserialization}
+
+  - id: java-xxe
+    languages: [java]
+    severity: WARNING
+    message: XML parser created without turning off external entities (XXE). Set FEATURE_SECURE_PROCESSING or disallow DOCTYPE.
+    patterns:
+      - pattern: DocumentBuilderFactory.newInstance()
+      - pattern-not-inside: |
+          $F = DocumentBuilderFactory.newInstance();
+          ...
+          $F.setFeature(...);
+    metadata: {category: xxe}
+
+  - id: java-weak-hash
+    languages: [java]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use. Use SHA-256, or bcrypt/Argon2 for passwords.
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+    metadata: {category: crypto}
+
+  - id: java-trust-all-certificates
+    languages: [java]
+    severity: ERROR
+    message: TLS certificate or host name checks are turned off.
+    pattern-either:
+      - pattern: |
+          public void checkServerTrusted(...) {}
+      - pattern: |
+          public boolean verify(String $H, SSLSession $S) { return true; }
+      - pattern: HttpsURLConnection.setDefaultHostnameVerifier(...)
+    metadata: {category: tls}
+
+  - id: java-insecure-random
+    languages: [java]
+    severity: INFO
+    message: java.util.Random is predictable. Use SecureRandom for tokens, passwords and keys.
+    pattern: new java.util.Random(...)
+    metadata: {category: crypto}
+
+  - id: java-path-traversal
+    languages: [java]
+    severity: WARNING
+    message: A file path is built from request input. Normalise it and check it stays inside the allowed folder.
+    pattern-either:
+      - pattern: new File(..., $REQ.getParameter(...))
+      - pattern: new File($REQ.getParameter(...))
+      - pattern: Paths.get(..., $REQ.getParameter(...))
+      - pattern: new FileInputStream($REQ.getParameter(...))
+    metadata: {category: path}

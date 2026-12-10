@@ -1,0 +1,9 @@
+# Cops the quality check uses for Ruby. It replaces any .rubocop.yml in the project.
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude: ["vendor/**/*", "test-results/**/*", "tmp/**/*"]
+Style:
+  Enabled: false
+Layout:
+  Enabled: false

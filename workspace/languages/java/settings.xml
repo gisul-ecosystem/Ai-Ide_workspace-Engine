@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maven settings for AI dev workspaces. Downloads go through the engine's Squid allowlist (the
+     engine sets AIWS_PROXY_HOST; Squid always listens on 3128, and Maven does not
+     read an env value in the numeric port field) into a repository on the attempt's volume. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <localRepository>/home/coder/work/.cache/m2/repository</localRepository>
+  <interactiveMode>false</interactiveMode>
+  <proxies>
+    <proxy>
+      <id>aiws-https</id>
+      <active>true</active>
+      <protocol>https</protocol>
+      <host>${env.AIWS_PROXY_HOST}</host>
+      <port>3128</port>
+      <nonProxyHosts>localhost|127.0.0.1</nonProxyHosts>
+    </proxy>
+    <proxy>
+      <id>aiws-http</id>
+      <active>true</active>
+      <protocol>http</protocol>
+      <host>${env.AIWS_PROXY_HOST}</host>
+      <port>3128</port>
+      <nonProxyHosts>localhost|127.0.0.1</nonProxyHosts>
+    </proxy>
+  </proxies>
+</settings>

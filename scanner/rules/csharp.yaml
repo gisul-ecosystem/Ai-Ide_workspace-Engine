@@ -1,0 +1,66 @@
+# Aaptor's own rules for C# submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: cs-command-injection
+    languages: [csharp]
+    severity: ERROR
+    message: A process is started with a command line built from a non-constant string.
+    pattern-either:
+      - pattern: Process.Start("..." + $X, ...)
+      - pattern: Process.Start($CMD, "..." + $X)
+      - pattern: Process.Start($"...", ...)
+      - pattern: new ProcessStartInfo("..." + $X, ...)
+    metadata: {category: injection}
+
+  - id: cs-sql-string-concat
+    languages: [csharp]
+    severity: ERROR
+    message: SQL built by joining strings. Use SqlParameter / command parameters.
+    pattern-either:
+      - pattern: new SqlCommand("..." + $X, ...)
+      - pattern: new SqlCommand($"...", ...)
+      - pattern: $DB.FromSqlRaw("..." + $X, ...)
+      - pattern: $DB.FromSqlRaw($"...", ...)
+      - pattern: $DB.ExecuteSqlRaw("..." + $X, ...)
+      - pattern: $DB.ExecuteSqlRaw($"...", ...)
+      - pattern: $CMD.CommandText = "..." + $X;
+      - pattern: $CMD.CommandText = $"...";
+    metadata: {category: injection}
+
+  - id: cs-unsafe-deserialization
+    languages: [csharp]
+    severity: ERROR
+    message: BinaryFormatter and TypeNameHandling other than None can run attacker code when reading outside data.
+    pattern-either:
+      - pattern: new BinaryFormatter()
+      - pattern: TypeNameHandling.All
+      - pattern: TypeNameHandling.Auto
+      - pattern: TypeNameHandling.Objects
+    metadata: {category: deserialization}
+
+  - id: cs-tls-verify-off
+    languages: [csharp]
+    severity: ERROR
+    message: TLS certificate validation is turned off.
+    pattern-either:
+      - pattern: ServicePointManager.ServerCertificateValidationCallback = (...) => true;
+      - pattern: $H.ServerCertificateCustomValidationCallback = (...) => true;
+      - pattern: HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    metadata: {category: tls}
+
+  - id: cs-weak-hash
+    languages: [csharp]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use. Use SHA-256, or a password hasher for passwords.
+    pattern-either:
+      - pattern: MD5.Create()
+      - pattern: SHA1.Create()
+      - pattern: MD5.HashData(...)
+      - pattern: SHA1.HashData(...)
+    metadata: {category: crypto}
+
+  - id: cs-insecure-random
+    languages: [csharp]
+    severity: INFO
+    message: System.Random is predictable. Use RandomNumberGenerator for tokens, passwords and keys.
+    pattern: new Random(...)
+    metadata: {category: crypto}

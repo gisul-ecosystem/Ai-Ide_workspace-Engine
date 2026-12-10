@@ -1,0 +1,5 @@
+{
+  "intelephense.telemetry.enabled": false,
+  "php.validate.executablePath": "/usr/bin/php",
+  "php.suggest.basic": false
+}

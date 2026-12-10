@@ -1,0 +1,113 @@
+# Aaptor's own rules for Python submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: py-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: eval()/exec() runs a string as code. With any outside input this is code injection.
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: exec($X)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+    metadata: {category: injection}
+
+  - id: py-shell-true
+    languages: [python]
+    severity: ERROR
+    message: subprocess with shell=True runs the string through a shell. Pass an argument list instead.
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system($X)
+      - pattern: os.popen($X)
+    metadata: {category: injection}
+
+  - id: py-sql-string-format
+    languages: [python]
+    severity: ERROR
+    message: SQL built with string formatting. Use query parameters instead.
+    pattern-either:
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("..." + $X, ...)
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+    metadata: {category: injection}
+
+  - id: py-unsafe-deserialise
+    languages: [python]
+    severity: ERROR
+    message: This loads data in a way that can run code. Use json, or yaml.safe_load.
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: marshal.loads(...)
+      - pattern: yaml.load($X)
+      - pattern: yaml.load($X, Loader=yaml.Loader)
+      - pattern: yaml.load($X, Loader=yaml.UnsafeLoader)
+    metadata: {category: deserialisation}
+
+  - id: py-tls-verify-off
+    languages: [python]
+    severity: ERROR
+    message: TLS certificate checks are turned off.
+    pattern-either:
+      - pattern: requests.$F(..., verify=False, ...)
+      - pattern: httpx.$F(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context()
+    metadata: {category: crypto}
+
+  - id: py-weak-hash
+    languages: [python]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use (passwords, signatures, tokens).
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+    metadata: {category: crypto}
+
+  - id: py-insecure-random
+    languages: [python]
+    severity: INFO
+    message: The random module is predictable. Use secrets for tokens and ids.
+    pattern-either:
+      - pattern: random.random()
+      - pattern: random.randint(...)
+      - pattern: random.choice(...)
+    metadata: {category: crypto}
+
+  - id: py-flask-debug
+    languages: [python]
+    severity: WARNING
+    message: Flask debug mode lets anyone who reaches the server run code.
+    pattern: $APP.run(..., debug=True, ...)
+    metadata: {category: config}
+
+  - id: py-jwt-no-verify
+    languages: [python]
+    severity: ERROR
+    message: The JWT signature is not checked.
+    pattern-either:
+      - pattern: jwt.decode(..., verify=False, ...)
+      - pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+    metadata: {category: auth}
+
+  - id: py-path-traversal
+    languages: [python]
+    severity: WARNING
+    message: A file path comes from the request. Normalise it and check it stays inside the allowed folder.
+    pattern-either:
+      - pattern: open(request.$A[...], ...)
+      - pattern: open(request.$A.get(...), ...)
+      - pattern: open(os.path.join(..., request.$A.get(...), ...), ...)
+      - pattern: send_file(request.$A.get(...), ...)
+    metadata: {category: path-traversal}
+
+  - id: py-bind-all-debug-secret
+    languages: [python]
+    severity: WARNING
+    message: A hardcoded secret key. Read it from the environment.
+    pattern-either:
+      - pattern: $APP.secret_key = "..."
+      - pattern: $APP.config["SECRET_KEY"] = "..."
+      - pattern: SECRET_KEY = "..."
+    metadata: {category: secrets}

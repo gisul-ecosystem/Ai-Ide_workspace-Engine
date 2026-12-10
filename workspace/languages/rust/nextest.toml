@@ -1,0 +1,6 @@
+# Profile for evaluations: cargo nextest run --tool-config-file aiws:/opt/aiws/nextest.toml --profile aiws
+# writes target/nextest/aiws/junit.xml.
+[profile.aiws]
+fail-fast = false
+[profile.aiws.junit]
+path = "junit.xml"

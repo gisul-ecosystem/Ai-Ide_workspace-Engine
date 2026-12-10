@@ -1,0 +1,24 @@
+{
+  "redhat.telemetry.enabled": false,
+  "java.help.firstView": "none",
+  "java.help.showReleaseNotes": false,
+  "java.jdt.ls.vmargs": "-XX:+UseSerialGC -XX:+UseStringDeduplication -Xms64m -Xmx640m -XX:ReservedCodeCacheSize=96m -Dsun.zip.disableMemoryMapping=true -Xlog:disable",
+  "java.server.launchMode": "Standard",
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.configuration.maven.globalSettings": "/usr/share/maven/conf/settings.xml",
+  "java.import.gradle.wrapper.enabled": false,
+  "java.import.gradle.home": "/opt/gradle",
+  "java.import.generatesMetadataFilesAtProjectRoot": false,
+  "java.maxConcurrentBuilds": 1,
+  "java.configuration.runtimes": [
+    {
+      "name": "JavaSE-21",
+      "path": "/opt/java/openjdk",
+      "default": true
+    },
+    {
+      "name": "JavaSE-17",
+      "path": "/usr/lib/jvm/temurin-17"
+    }
+  ]
+}

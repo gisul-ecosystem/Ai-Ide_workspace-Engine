@@ -1,0 +1,5 @@
+{
+  "rust-analyzer.check.command": "clippy",
+  "rust-analyzer.restartServerOnConfigChange": true,
+  "rust-analyzer.showRequestFailedErrorNotification": false
+}

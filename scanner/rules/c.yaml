@@ -1,0 +1,46 @@
+# Aaptor's own rules for C and C++ submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: c-unbounded-copy
+    languages: [c, cpp]
+    severity: ERROR
+    message: This function does not check the buffer size and can overflow. Use a bounded version (fgets, snprintf, strncpy with care).
+    pattern-either:
+      - pattern: gets(...)
+      - pattern: strcpy(...)
+      - pattern: strcat(...)
+      - pattern: sprintf(...)
+      - pattern: vsprintf(...)
+    metadata: {category: memory}
+
+  - id: c-format-string
+    languages: [c, cpp]
+    severity: ERROR
+    message: A non-constant format string lets input control printf. Use printf("%s", value).
+    patterns:
+      - pattern-either:
+          - pattern: printf($F)
+          - pattern: fprintf($S, $F)
+          - pattern: syslog($P, $F)
+      - pattern-not: printf("...")
+      - pattern-not: fprintf($S, "...")
+      - pattern-not: syslog($P, "...")
+    metadata: {category: injection}
+
+  - id: c-command-injection
+    languages: [c, cpp]
+    severity: ERROR
+    message: system()/popen() runs a shell with a non-constant command. Use execv with an argument list.
+    patterns:
+      - pattern-either:
+          - pattern: system($X)
+          - pattern: popen($X, ...)
+      - pattern-not: system("...")
+      - pattern-not: popen("...", ...)
+    metadata: {category: injection}
+
+  - id: c-insecure-random
+    languages: [c, cpp]
+    severity: INFO
+    message: rand() is predictable. Use the OS random source (getrandom, /dev/urandom) for secrets.
+    pattern: rand()
+    metadata: {category: crypto}

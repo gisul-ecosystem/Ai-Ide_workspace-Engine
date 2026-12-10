@@ -1,0 +1,7 @@
+{
+  "omnisharp.useModernNet": true,
+  "omnisharp.dotnetPath": "/usr/share/dotnet",
+  "omnisharp.enableRoslynAnalyzers": true,
+  "omnisharp.enableEditorConfigSupport": true,
+  "csharp.suppressDotnetRestoreNotification": true
+}

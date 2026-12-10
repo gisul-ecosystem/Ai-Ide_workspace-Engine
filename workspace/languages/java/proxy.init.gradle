@@ -1,0 +1,10 @@
+// Sends Gradle's downloads through the engine's Squid allowlist when the engine provides one.
+def host = System.getenv('AIWS_PROXY_HOST')
+def port = System.getenv('AIWS_PROXY_PORT')
+if (host && port) {
+    ['http', 'https'].each { p ->
+        System.setProperty("${p}.proxyHost", host)
+        System.setProperty("${p}.proxyPort", port)
+        System.setProperty("${p}.nonProxyHosts", 'localhost|127.0.0.1')
+    }
+}

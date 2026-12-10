@@ -1,0 +1,6 @@
+{
+  "clangd.path": "/usr/bin/clangd",
+  "clangd.checkUpdates": false,
+  "clangd.arguments": ["--header-insertion=never", "--background-index"],
+  "clangd.fallbackFlags": ["-std=c++17", "-I${workspaceFolder}/include", "-I${workspaceFolder}/src"]
+}

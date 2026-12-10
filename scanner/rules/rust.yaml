@@ -1,0 +1,43 @@
+# Aaptor's own rules for Rust submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: rs-command-injection
+    languages: [rust]
+    severity: ERROR
+    message: A shell runs a command built at run time. Call the program directly with .arg().
+    pattern-either:
+      - pattern: Command::new("sh").arg("-c").arg(format!(...))
+      - pattern: Command::new("bash").arg("-c").arg(format!(...))
+      - pattern: Command::new("sh").args(["-c", format!(...)])
+      - pattern: std::process::Command::new("sh").arg("-c").arg(format!(...))
+      - pattern: std::process::Command::new("bash").arg("-c").arg(format!(...))
+    metadata: {category: injection}
+
+  - id: rs-sql-format
+    languages: [rust]
+    severity: ERROR
+    message: SQL built with format!. Use bind parameters.
+    pattern-either:
+      - pattern: sqlx::query(&format!(...))
+      - pattern: sqlx::query(format!(...).as_str())
+      - pattern: $C.execute(&format!(...), ...)
+      - pattern: $C.query(&format!(...), ...)
+    metadata: {category: injection}
+
+  - id: rs-tls-verify-off
+    languages: [rust]
+    severity: ERROR
+    message: TLS certificate or host name checks are turned off.
+    pattern-either:
+      - pattern: $B.danger_accept_invalid_certs(true)
+      - pattern: $B.danger_accept_invalid_hostnames(true)
+    metadata: {category: tls}
+
+  - id: rs-weak-hash
+    languages: [rust]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use. Use SHA-256, or Argon2 for passwords.
+    pattern-either:
+      - pattern: md5::compute(...)
+      - pattern: Sha1::new()
+      - pattern: Md5::new()
+    metadata: {category: crypto}

@@ -1,0 +1,21 @@
+# One model name for candidates' agents. The session API creates a key for each attempt that may
+# only call this model, with a spending cap and an expiry.
+model_list:
+  - model_name: aiws-agent
+    litellm_params:
+      model: os.environ/AIWS_UPSTREAM_MODEL
+      api_key: os.environ/ANTHROPIC_API_KEY
+      # Set explicitly so the per-attempt spending cap works even for models LiteLLM has no price for.
+      input_cost_per_token: os.environ/AIWS_INPUT_COST_PER_TOKEN
+      output_cost_per_token: os.environ/AIWS_OUTPUT_COST_PER_TOKEN
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 300
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  # Keeps each request's prompt and response in the spend log, for scoring how the candidate used the AI.
+  store_prompts_in_spend_logs: true
+  disable_spend_logs: false

@@ -1,0 +1,76 @@
+# Aaptor's own rules for PHP submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: php-eval
+    languages: [php]
+    severity: ERROR
+    message: eval() runs a string as code. With any outside input this is code injection.
+    pattern: eval(...)
+    metadata: {category: injection}
+
+  - id: php-command-injection
+    languages: [php]
+    severity: ERROR
+    message: A shell command is built from a non-constant string. Use escapeshellarg or avoid the shell.
+    patterns:
+      - pattern-either:
+          - pattern: exec($X, ...)
+          - pattern: shell_exec($X)
+          - pattern: system($X, ...)
+          - pattern: passthru($X, ...)
+          - pattern: popen($X, ...)
+          - pattern: proc_open($X, ...)
+      - pattern-not: $F("...", ...)
+    metadata: {category: injection}
+
+  - id: php-sql-string-concat
+    languages: [php]
+    severity: ERROR
+    message: SQL built from variables in the string. Use prepared statements with bound parameters.
+    pattern-either:
+      - pattern: mysqli_query($C, "..." . $X, ...)
+      - pattern: $DB->query("..." . $X, ...)
+      - pattern: $DB->exec("..." . $X)
+      - pattern: mysqli_query($C, "...$X...", ...)
+      - pattern: $DB->query("...$X...", ...)
+    metadata: {category: injection}
+
+  - id: php-unsafe-unserialize
+    languages: [php]
+    severity: ERROR
+    message: unserialize() on outside data can create arbitrary objects. Use json_decode.
+    pattern-either:
+      - pattern: unserialize($_GET[...])
+      - pattern: unserialize($_POST[...])
+      - pattern: unserialize($_COOKIE[...])
+      - pattern: unserialize($_REQUEST[...])
+    metadata: {category: deserialization}
+
+  - id: php-file-inclusion
+    languages: [php]
+    severity: ERROR
+    message: A file is included from request input.
+    pattern-either:
+      - pattern: include($_GET[...]);
+      - pattern: require($_GET[...]);
+      - pattern: include_once($_GET[...]);
+      - pattern: require_once($_GET[...]);
+      - pattern: include($_REQUEST[...]);
+    metadata: {category: path}
+
+  - id: php-weak-password-hash
+    languages: [php]
+    severity: WARNING
+    message: md5() and sha1() are not password hashes. Use password_hash() and password_verify().
+    pattern-either:
+      - pattern: md5($PASSWORD)
+      - pattern: sha1($PASSWORD)
+    metadata: {category: crypto}
+
+  - id: php-tls-verify-off
+    languages: [php]
+    severity: ERROR
+    message: TLS certificate checks are turned off for cURL.
+    pattern-either:
+      - pattern: curl_setopt($C, CURLOPT_SSL_VERIFYPEER, false)
+      - pattern: curl_setopt($C, CURLOPT_SSL_VERIFYHOST, 0)
+    metadata: {category: tls}

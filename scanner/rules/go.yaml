@@ -1,0 +1,72 @@
+# Aaptor's own rules for Go submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: go-command-injection
+    languages: [go]
+    severity: ERROR
+    message: A shell runs a command built from a non-constant string. Call the program directly with an argument list.
+    patterns:
+      - pattern-either:
+          - pattern: exec.Command("sh", "-c", $X, ...)
+          - pattern: exec.Command("bash", "-c", $X, ...)
+          - pattern: exec.CommandContext($C, "sh", "-c", $X, ...)
+          - pattern: exec.CommandContext($C, "bash", "-c", $X, ...)
+      - pattern-not: exec.Command("...", "-c", "...", ...)
+      - pattern-not: exec.CommandContext($C, "...", "-c", "...", ...)
+    metadata: {category: injection}
+
+  - id: go-sql-string-format
+    languages: [go]
+    severity: ERROR
+    message: SQL built with fmt.Sprintf or string joining. Use query placeholders.
+    pattern-either:
+      - pattern: $DB.Query(fmt.Sprintf(...), ...)
+      - pattern: $DB.QueryRow(fmt.Sprintf(...), ...)
+      - pattern: $DB.Exec(fmt.Sprintf(...), ...)
+      - pattern: $DB.QueryContext($C, fmt.Sprintf(...), ...)
+      - pattern: $DB.ExecContext($C, fmt.Sprintf(...), ...)
+      - pattern: $DB.Query("..." + $X, ...)
+      - pattern: $DB.QueryRow("..." + $X, ...)
+      - pattern: $DB.Exec("..." + $X, ...)
+    metadata: {category: injection}
+
+  - id: go-tls-skip-verify
+    languages: [go]
+    severity: ERROR
+    message: InsecureSkipVerify turns off TLS certificate checks.
+    pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'
+    metadata: {category: tls}
+
+  - id: go-weak-hash
+    languages: [go]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use. Use SHA-256, or bcrypt/Argon2 for passwords.
+    pattern-either:
+      - pattern: md5.New()
+      - pattern: md5.Sum(...)
+      - pattern: sha1.New()
+      - pattern: sha1.Sum(...)
+    metadata: {category: crypto}
+
+  - id: go-insecure-random
+    languages: [go]
+    severity: INFO
+    message: math/rand is predictable. Use crypto/rand for tokens, passwords and keys.
+    pattern-either:
+      - pattern: rand.Intn(...)
+      - pattern: rand.Int63()
+      - pattern: rand.Read(...)
+    pattern-inside: |
+      import "math/rand"
+      ...
+    metadata: {category: crypto}
+
+  - id: go-path-traversal
+    languages: [go]
+    severity: WARNING
+    message: A file path comes from request input. Clean it and check it stays inside the allowed folder.
+    pattern-either:
+      - pattern: os.Open($R.URL.Query().Get(...))
+      - pattern: os.ReadFile($R.URL.Query().Get(...))
+      - pattern: http.ServeFile($W, $R, $R.URL.Query().Get(...))
+      - pattern: filepath.Join(..., $R.URL.Query().Get(...))
+    metadata: {category: path}

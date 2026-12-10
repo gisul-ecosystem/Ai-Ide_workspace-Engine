@@ -1,0 +1,22 @@
+{
+  "name": "aiws-workspace",
+  "displayName": "Aaptor workspace",
+  "description": "Time and AI budget left, and activity reporting, for an Aaptor attempt.",
+  "version": "0.1.0",
+  "publisher": "aaptor",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "vscode": "^1.93.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "aiws.paste", "title": "Aaptor: Paste" },
+      { "command": "aiws.openTask", "title": "Aaptor: Open task" }
+    ],
+    "keybindings": [
+      { "command": "aiws.paste", "key": "ctrl+v", "mac": "cmd+v", "when": "editorTextFocus && !editorReadonly" },
+      { "command": "aiws.paste", "key": "shift+insert", "when": "editorTextFocus && !editorReadonly" }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "go.useLanguageServer": true,
+  "go.alternateTools": { "gopls": "/usr/local/bin/gopls", "dlv": "/usr/local/bin/dlv" },
+  "go.toolsManagement.checkForUpdates": "off",
+  "go.toolsManagement.autoUpdate": false,
+  "go.survey.prompt": false,
+  "go.lintOnSave": "off",
+  "go.showWelcome": false
+}

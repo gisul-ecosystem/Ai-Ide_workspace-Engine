@@ -1,0 +1,117 @@
+# Aaptor's own rules for JavaScript and TypeScript submissions. Severity: ERROR = high,
+# WARNING = medium, INFO = low.
+rules:
+  - id: js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval() runs a string as code. With any outside input this is code injection.
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function(...)
+    metadata: {category: injection}
+
+  - id: js-child-process-shell
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A shell command is built from a non-constant string. Use execFile/spawn with an argument list.
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+          # A member call with one argument may be RegExp.exec, so it needs a callback or a built string.
+          - pattern: $CP.exec($CMD, $NEXT, ...)
+          - pattern: $CP.exec($A + $B)
+          - pattern: $CP.exec(`...${$X}...`)
+          - pattern: $CP.execSync($CMD, ...)
+      - pattern-not: exec("...", ...)
+      - pattern-not: execSync("...", ...)
+      - pattern-not: $CP.$F("...", ...)
+    metadata: {category: injection}
+
+  - id: js-sql-string-concat
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: SQL built by joining strings. Use query parameters instead.
+    pattern-either:
+      - pattern: $DB.query("$SQL" + $X, ...)
+      - pattern: $DB.query(`...${$X}...`, ...)
+      - pattern: $DB.execute("$SQL" + $X, ...)
+      - pattern: $DB.execute(`...${$X}...`, ...)
+      - pattern: $DB.raw("$SQL" + $X, ...)
+      - pattern: $DB.raw(`...${$X}...`, ...)
+    metadata: {category: injection}
+
+  - id: js-inner-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Writing non-constant HTML into the page can lead to XSS. Use textContent or escape it.
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $X
+          - pattern: $EL.outerHTML = $X
+          - pattern: document.write($X)
+          - pattern: $EL.insertAdjacentHTML($P, $X)
+      - pattern-not: $EL.innerHTML = "..."
+      - pattern-not: $EL.outerHTML = "..."
+      - pattern-not: document.write("...")
+      - pattern-not: $EL.insertAdjacentHTML($P, "...")
+    metadata: {category: xss}
+
+  - id: js-react-dangerously-set-html
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: dangerouslySetInnerHTML with non-constant content can lead to XSS.
+    pattern: <$T dangerouslySetInnerHTML={...} />
+    metadata: {category: xss}
+
+  - id: js-tls-verify-off
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: TLS certificate checks are turned off.
+    pattern-either:
+      - pattern: "{..., rejectUnauthorized: false, ...}"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+    metadata: {category: crypto}
+
+  - id: js-weak-hash
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use (passwords, signatures, tokens).
+    pattern-either:
+      - pattern: $C.createHash("md5")
+      - pattern: $C.createHash("sha1")
+    metadata: {category: crypto}
+
+  - id: js-insecure-random
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Math.random() is predictable. Use crypto.randomUUID or crypto.randomBytes for tokens and ids.
+    pattern: Math.random()
+    metadata: {category: crypto}
+
+  - id: js-jwt-no-verify
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: jwt.decode() does not check the signature. Use jwt.verify().
+    pattern: $JWT.decode(...)
+    metadata: {category: auth}
+
+  - id: js-path-traversal
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: A file path comes from the request. Normalise it and check it stays inside the allowed folder.
+    pattern-either:
+      - pattern: $FS.readFile($REQ.$A.$B, ...)
+      - pattern: $FS.readFileSync($REQ.$A.$B, ...)
+      - pattern: $FS.createReadStream($REQ.$A.$B, ...)
+      - pattern: $RES.sendFile($REQ.$A.$B, ...)
+      - pattern: $FS.readFile($PATH.join(..., $REQ.$A.$B, ...), ...)
+      - pattern: $FS.readFileSync($PATH.join(..., $REQ.$A.$B, ...), ...)
+    metadata: {category: path-traversal}
+
+  - id: js-cors-any-origin-credentials
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: CORS allows any origin together with credentials.
+    pattern: "cors({..., origin: true, ..., credentials: true, ...})"
+    metadata: {category: config}

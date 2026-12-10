@@ -1,0 +1,81 @@
+name: Deploy AI workspace engine
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of cancelling a running build.
+concurrency:
+  group: deploy-aiws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Self-hosted runner on the engine server (103.99.38.225), registered to this repository and
+    # running as the deploy user, which reaches rootful Podman through its API socket.
+    # Only push and manual runs trigger it: never pull requests, so code from forks never runs
+    # on the server.
+    runs-on: [self-hosted, Linux, X64]
+    # The first run builds every workspace image (about 45 GB); later runs reuse the layer cache.
+    timeout-minutes: 360
+    env:
+      CONTAINER_HOST: unix:///run/podman/podman.sock
+      # The compose provider must use the same root service.
+      DOCKER_HOST: unix:///run/podman/podman.sock
+      # Mounted into aiws-api, which starts and stops the workspace containers.
+      CONTAINER_SOCKET: /run/podman/podman.sock
+      DEPLOY_DIR: /home/gisuladmin/ai-workspace-engine
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check the server
+        run: |
+          if [ ! -f "$DEPLOY_DIR/.env" ]; then
+            echo "::error::$DEPLOY_DIR/.env is missing. Create it from .env.example on the server first."
+            exit 1
+          fi
+          # SonarQube (the evaluation quality check) needs this, or it exits at start.
+          if [ "$(cat /proc/sys/vm/max_map_count)" -lt 262144 ]; then
+            echo "::error::vm.max_map_count is below 262144. On the server run:"
+            echo "  echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-sonarqube.conf && sudo sysctl --system"
+            exit 1
+          fi
+          podman info --format '{{.Version.Version}}'
+
+      - name: Sync application
+        run: |
+          mkdir -p "$DEPLOY_DIR"
+          # .env on the server is created by hand and never overwritten.
+          rsync -a --delete \
+            --exclude ".git" \
+            --exclude ".github" \
+            --exclude ".env" \
+            "$GITHUB_WORKSPACE/" "$DEPLOY_DIR/"
+
+      - name: Build workspace, scanner and Playwright images
+        working-directory: /home/gisuladmin/ai-workspace-engine
+        run: CONTAINER_CLI=podman scripts/build-images.sh
+
+      - name: Start the engine
+        working-directory: /home/gisuladmin/ai-workspace-engine
+        # up (not down + up): containers whose image and config did not change keep running, and
+        # candidates' workspaces, which are not in the compose file, are never touched.
+        run: podman compose up -d --build --remove-orphans
+
+      - name: Wait for the engine
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:8090/health; then echo; echo "AI workspace engine healthy"; exit 0; fi
+            sleep 5
+          done
+          echo "AI workspace engine did not become healthy"
+          podman logs --tail 80 aiws-api
+          podman logs --tail 30 aiws-gateway
+          exit 1
+
+      - name: Remove old images
+        if: success()
+        run: podman image prune -f --filter "until=168h" >/dev/null || true

@@ -1,0 +1,61 @@
+# Aaptor's own rules for Ruby submissions. Severity: ERROR = high, WARNING = medium, INFO = low.
+rules:
+  - id: rb-eval
+    languages: [ruby]
+    severity: ERROR
+    message: eval runs a string as code. With any outside input this is code injection.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: instance_eval($S)
+      - pattern: class_eval($S)
+    metadata: {category: injection}
+
+  - id: rb-command-injection
+    languages: [ruby]
+    severity: ERROR
+    message: A shell command is built with interpolation. Pass the program and its arguments separately.
+    pattern-either:
+      - pattern: system("...#{$X}...")
+      - pattern: exec("...#{$X}...")
+      - pattern: '`...#{$X}...`'
+      - pattern: Open3.capture2("...#{$X}...", ...)
+      - pattern: Open3.capture3("...#{$X}...", ...)
+      - pattern: IO.popen("...#{$X}...", ...)
+    metadata: {category: injection}
+
+  - id: rb-sql-interpolation
+    languages: [ruby]
+    severity: ERROR
+    message: SQL built with string interpolation. Use placeholders (where("name = ?", value)).
+    pattern-either:
+      - pattern: $M.where("...#{$X}...")
+      - pattern: $M.find_by_sql("...#{$X}...")
+      - pattern: $C.execute("...#{$X}...")
+      - pattern: $M.order("...#{$X}...")
+    metadata: {category: injection}
+
+  - id: rb-unsafe-deserialization
+    languages: [ruby]
+    severity: ERROR
+    message: Marshal.load and YAML.load on outside data can create arbitrary objects. Use JSON or YAML.safe_load.
+    pattern-either:
+      - pattern: Marshal.load(...)
+      - pattern: YAML.load(...)
+      - pattern: Psych.load(...)
+    metadata: {category: deserialization}
+
+  - id: rb-tls-verify-off
+    languages: [ruby]
+    severity: ERROR
+    message: TLS certificate checks are turned off.
+    pattern: OpenSSL::SSL::VERIFY_NONE
+    metadata: {category: tls}
+
+  - id: rb-weak-hash
+    languages: [ruby]
+    severity: WARNING
+    message: MD5 and SHA-1 are broken for security use. Use SHA-256, or bcrypt for passwords.
+    pattern-either:
+      - pattern: Digest::MD5.hexdigest(...)
+      - pattern: Digest::SHA1.hexdigest(...)
+    metadata: {category: crypto}
