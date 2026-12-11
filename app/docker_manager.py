@@ -38,6 +38,25 @@ def _client() -> docker.DockerClient:
     return docker.from_env()
 
 
+_tmpfs_owner: Optional[str] = None
+
+
+def tmpfs_owner(client: docker.DockerClient) -> str:
+    """tmpfs options that make a mount owned by the container's user (uid 1000).
+
+    Docker hands uid=/gid= to the kernel. Podman 4 rejects them ("unknown mount option") and has its
+    own "U" option instead, which chowns the mount to the user the container runs as."""
+    global _tmpfs_owner
+    if _tmpfs_owner is None:
+        try:
+            components = client.version().get("Components") or []
+            podman = any("podman" in str(c.get("Name", "")).lower() for c in components)
+        except Exception:  # noqa: BLE001 - assume Docker if the engine can't say
+            podman = False
+        _tmpfs_owner = "U" if podman else "uid=1000,gid=1000"
+    return _tmpfs_owner
+
+
 def _shared_containers() -> List[str]:
     s = get_settings()
     return [s.gateway_container, s.litellm_container, s.squid_container]
@@ -71,7 +90,7 @@ def start(session_id: str, env: Dict[str, str], starter_tar: Optional[bytes], la
             },
             mounts=[Mount(target=WORK, source=n["volume"], type="volume")],
             tmpfs={
-                "/home/coder": f"size={s.home_tmpfs},uid=1000,gid=1000,mode=0755",
+                "/home/coder": f"size={s.home_tmpfs},{tmpfs_owner(client)},mode=0755",
                 # exec: some toolchains run binaries from /tmp (go test, go run). The candidate can
                 # already run anything from the project volume, so noexec would only break them.
                 "/tmp": "size=1g,mode=1777,exec",

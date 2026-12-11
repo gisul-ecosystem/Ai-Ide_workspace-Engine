@@ -36,9 +36,9 @@ RUN code-server --extensions-dir /opt/aiws/extensions --install-extension saoudr
     && rm -rf /home/coder/.local/share/code-server/CachedExtensionVSIXs
 
 COPY --chown=coder:coder workspace/settings.json /opt/aiws/settings.json
-COPY --chown=coder:coder workspace/entrypoint.sh /usr/local/bin/aiws-entrypoint
-COPY --chown=coder:coder workspace/cline-config.sh /usr/local/bin/aiws-cline-config
-COPY --chown=coder:coder workspace/timeline.sh /usr/local/bin/aiws-timeline
+COPY --chown=coder:coder --chmod=755 workspace/entrypoint.sh /usr/local/bin/aiws-entrypoint
+COPY --chown=coder:coder --chmod=755 workspace/cline-config.sh /usr/local/bin/aiws-cline-config
+COPY --chown=coder:coder --chmod=755 workspace/timeline.sh /usr/local/bin/aiws-timeline
 COPY --chown=coder:coder --chmod=755 workspace/aiws-lint.py /usr/local/bin/aiws-lint
 # Language images install their language server extensions with this and add editor settings
 # under /opt/aiws/settings.d, which the entrypoint merges over settings.json.

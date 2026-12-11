@@ -33,6 +33,7 @@ from docker.errors import APIError, NotFound
 from docker.types import Mount
 
 from app import detect, sonar
+from app.docker_manager import tmpfs_owner
 from app.config import get_settings, image_for, proxy_env
 
 log = logging.getLogger(__name__)
@@ -90,14 +91,14 @@ def _container(client, eval_id: str, step: str, command: Optional[str], network:
         mounts = [Mount(target=SCAN_ROOT, source=n["volume"], type="volume", read_only=True)]
         # pip-audit runs its resolver venv from /tmp, so /tmp may execute here (it is still a tmpfs
         # in a container with no capabilities and a read-only root).
-        tmpfs = {"/home/scan": "size=256m,uid=1000,gid=1000,mode=0755", "/tmp": "size=1g,mode=1777,exec"}
+        tmpfs = {"/home/scan": f"size=256m,{tmpfs_owner(client)},mode=0755", "/tmp": "size=1g,mode=1777,exec"}
     else:
         image, entrypoint = image or image_for(language), ["sh", "-c"]
         cmd = [f"cd {PROJECT} && {command}" if command else "true"]
         mounts = [Mount(target=WORK, source=volume or n["volume"], type="volume")]
         # The candidate's code already runs from the volume, so a noexec /tmp protects nothing here,
         # and some toolchains run binaries from it (go test builds its test binary in /tmp).
-        tmpfs = {"/home/coder": "size=1g,uid=1000,gid=1000,mode=0755", "/tmp": "size=1g,mode=1777,exec"}
+        tmpfs = {"/home/coder": f"size=1g,{tmpfs_owner(client)},mode=0755", "/tmp": "size=1g,mode=1777,exec"}
     return client.containers.create(
         image,
         name=f"{n['prefix']}-{step}",
