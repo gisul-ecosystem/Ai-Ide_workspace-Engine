@@ -55,7 +55,7 @@ ln -sf "$site" /etc/nginx/sites-enabled/aiws-ide.conf
 if nginx -t 2>&1; then
   systemctl reload nginx
   echo "nginx site for $host installed and reloaded"
-  [ -n "$backup" ] && rm -f "$backup"
+  if [ -n "$backup" ]; then rm -f "$backup"; fi
 else
   echo "nginx config test failed; putting the previous site back" >&2
   if [ -n "$backup" ]; then mv "$backup" "$site"; else rm -f "$site" /etc/nginx/sites-enabled/aiws-ide.conf; fi
