@@ -76,6 +76,19 @@ jobs:
           podman logs --tail 30 aiws-gateway
           exit 1
 
+      - name: Update the IDE nginx site
+        working-directory: /home/gisuladmin/ai-workspace-engine
+        # Installing into /etc/nginx needs root. The runner may not have passwordless sudo; then
+        # this only says what to run, and the deploy still succeeds.
+        run: |
+          if ! grep -qE '^AIWS_PUBLIC_BASE_URL=https://' .env; then
+            echo "AIWS_PUBLIC_BASE_URL is not https; skipping the nginx site"
+          elif sudo -n true 2>/dev/null; then
+            sudo scripts/install-nginx-site.sh
+          else
+            echo "::warning::No passwordless sudo for the runner. If deploy/nginx changed, run on the server: cd $PWD && sudo scripts/install-nginx-site.sh"
+          fi
+
       - name: Remove old images
         if: success()
         run: podman image prune -f --filter "until=168h" >/dev/null || true
