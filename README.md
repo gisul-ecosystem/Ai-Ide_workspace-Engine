@@ -14,7 +14,7 @@ Docker on the machine it runs on.
 |---|---|
 | `aiws-api` | Engine API. Starts a workspace's container, network, volume and LiteLLM key; on finish saves the snapshot and stops it; finishes workspaces left past their end time or idle; deletes what an ended workspace left (volume, saved files, events, prompt log) after `AIWS_RETENTION_HOURS`, 24 by default. |
 | `aiws-gateway` | nginx on port 8090. `/ide/<token>/` goes to that workspace's code-server after the API checks the token; `/engine/` goes to the API. |
-| `aiws-litellm` (+ Postgres) | The only AI endpoint workspaces can reach. Holds the real Anthropic key. Each workspace gets its own key with one allowed model, a spending cap, a request rate limit and an expiry. Keeps each request's prompt and reply. |
+| `aiws-litellm` (+ Postgres) | The only AI endpoint workspaces can reach. Holds the real Anthropic key (and, for Qwen, the AWS key). Each workspace gets its own key with one allowed model, a spending cap, a request rate limit and an expiry. Keeps each request's prompt and reply. |
 | `aiws-squid` | Outbound allowlist for workspaces: npm and PyPI only. |
 | `aiws-redis` | Workspace records, tokens and events. |
 | `aiws-ws-<id>` | One per workspace, from `workspace/Dockerfile`. |
@@ -65,7 +65,7 @@ engines' runners do (see their PODMAN.md).
 
 | Method | Path | |
 |---|---|---|
-| POST | `/engine/v1/workspaces` | Start one. Multipart form: `spec` (JSON: `label`, `title`, `brief`, `ai_mode`, `budget_usd`, `requests_per_minute`, `minutes`) and optional `starter_zip`. Returns `workspace_id`, `ide_url`, `expires_at`. |
+| POST | `/engine/v1/workspaces` | Start one. Multipart form: `spec` (JSON: `label`, `title`, `brief`, `ai_mode`, `budget_usd`, `requests_per_minute`, `minutes`, `agent`) and optional `starter_zip`. Returns `workspace_id`, `ide_url`, `expires_at`, `agent`, `agent_model`. |
 | GET | `/engine/v1/workspaces/{id}` | State, seconds left, AI spend, and which files are ready. |
 | POST | `/engine/v1/workspaces/{id}/finish` | Save the files and stop it. Body `{"reason": ""}`. Returns once the files are ready. |
 | POST | `/engine/v1/workspaces/{id}/stop` | Stop it without saving. |
@@ -76,6 +76,18 @@ with that workspace's own token.
 
 AI modes (`ai_mode`): `agent` (Cline reads, edits and runs safe commands on its own), `approve`
 (every step needs a click), `plan` (starts in Plan mode), `off` (no Cline, no key).
+
+Agent model (`agent`): `claude` (default; `aiws-agent`, `AIWS_UPSTREAM_MODEL` with the Anthropic key)
+or `qwen` (`aiws-agent-qwen`, Qwen3 Coder 480B on Amazon Bedrock in Mumbai). Aaptor sends the choice
+its super-admin made for the organisation ("AI coding agent"). Qwen is refused with a 422 until
+`AIWS_QWEN_ENABLED=true` and `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` are in `.env` (an AWS user
+allowed only `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on
+`qwen.qwen3-coder-480b-a35b-v1:0` in `ap-south-1`); restart `aiws-api` and `aiws-litellm` after changing
+them. The choice is fixed when the workspace starts and is recorded in `meta.json` (`agent`,
+`agent_model`). Some Bedrock hosts of this model allow 131,072 tokens in total, so LiteLLM tells Cline
+96k input plus 16k output: Cline condenses older history before the limit. Bedrock has no prompt caching
+for Qwen, so condensing sooner also keeps each step's cost down. (Qwen3 Coder 30B is not used: on
+Bedrock it returns file edits as tool-call text, so the agent could not change code.)
 
 ## Isolation for each workspace
 

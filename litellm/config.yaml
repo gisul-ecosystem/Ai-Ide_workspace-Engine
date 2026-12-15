@@ -1,6 +1,7 @@
-# One model name for candidates' agents. The session API creates a key for each attempt that may
-# only call this model, with a spending cap and an expiry.
+# Model names for candidates' agents. The session API creates a key for each attempt that may only
+# call the one name the attempt was started with, with a spending cap and an expiry.
 model_list:
+  # Claude (the default): every attempt whose organisation did not choose Qwen.
   - model_name: aiws-agent
     litellm_params:
       model: os.environ/AIWS_UPSTREAM_MODEL
@@ -8,6 +9,30 @@ model_list:
       # Set explicitly so the per-attempt spending cap works even for models LiteLLM has no price for.
       input_cost_per_token: os.environ/AIWS_INPUT_COST_PER_TOKEN
       output_cost_per_token: os.environ/AIWS_OUTPUT_COST_PER_TOKEN
+
+  # Qwen3 Coder 480B on Amazon Bedrock (Mumbai), for organisations that chose Qwen for the coding agent.
+  # Used only when AIWS_QWEN_ENABLED=true; it reads AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY from .env.
+  # Not the 30B model: on Bedrock it returns file edits as tool-call text instead of a tool call (every
+  # time in testing), so the agent could not change code. The name must not contain "gpt" or "codex":
+  # Cline would switch to its apply_patch tool, which the prompt-log analysis in Aaptor does not read.
+  - model_name: aiws-agent-qwen
+    litellm_params:
+      model: bedrock/converse/qwen.qwen3-coder-480b-a35b-v1:0
+      aws_region_name: ap-south-1
+      # US dollars per token (Bedrock on-demand price), for the per-attempt spending cap.
+      input_cost_per_token: 0.00000053
+      output_cost_per_token: 0.00000212
+    # Read by Cline through /v1/model/info. Some Bedrock hosts of this model allow 131,072 tokens in
+    # total (input plus output), so Cline is told 96k input + 16k output and condenses older history
+    # before that. Bedrock has no prompt caching for Qwen (every step pays for the whole conversation),
+    # so condensing sooner also keeps each step cheaper. No prompt caching: Cline sends no cache markers.
+    model_info:
+      max_input_tokens: 98304
+      max_output_tokens: 16384
+      supports_function_calling: true
+      supports_prompt_caching: false
+      supports_vision: false
+      supports_reasoning: false
 
 litellm_settings:
   drop_params: true

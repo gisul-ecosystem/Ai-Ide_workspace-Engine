@@ -10,10 +10,11 @@ def _auth() -> Dict[str, str]:
     return {"Authorization": f"Bearer {get_settings().litellm_master_key}"}
 
 
-async def create_key(session_id: str, budget_usd: float, rpm: int, minutes: int) -> str:
+async def create_key(session_id: str, budget_usd: float, rpm: int, minutes: int, model: str = "") -> str:
+    """A key that may call only ``model`` (the LiteLLM model name; the Claude agent when empty)."""
     s = get_settings()
     body: Dict[str, Any] = {
-        "models": [s.agent_model],
+        "models": [model or s.agent_model],
         "max_budget": budget_usd,
         "rpm_limit": rpm,
         "duration": f"{minutes}m",
