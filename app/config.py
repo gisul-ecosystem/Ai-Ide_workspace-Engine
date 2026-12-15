@@ -43,7 +43,12 @@ class Settings(BaseSettings):
     # LiteLLM, as the engine reaches it and as the workspace reaches it.
     litellm_url: str = "http://aiws-litellm:4000"
     litellm_master_key: str
+    # LiteLLM model names (litellm/config.yaml). agent_model is Claude, used unless an attempt asks
+    # for Qwen; agent_model_qwen is Qwen3 Coder on Bedrock, only when qwen_enabled is true (it needs
+    # AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in .env).
     agent_model: str = "aiws-agent"
+    agent_model_qwen: str = "aiws-agent-qwen"
+    qwen_enabled: bool = False
 
     redis_url: str = "redis://aiws-redis:6379/0"
     # Snapshots of finished workspaces.

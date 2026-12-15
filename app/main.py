@@ -331,6 +331,19 @@ class WorkspaceSpec(BaseModel):
     language: str = "general"
     # command, http or io; with http/io (or language "any") TASK.md explains aaptor.yml.
     test_mode: str = "command"
+    # Model behind the coding agent: claude (default) or qwen (Qwen3 Coder on Bedrock).
+    agent: str = Field(default="claude", pattern="^(claude|qwen)$")
+
+
+def agent_model_name(agent: str) -> str:
+    """LiteLLM model name for an attempt's agent. Qwen only when the engine is set up for it."""
+    s = get_settings()
+    if agent != "qwen":
+        return s.agent_model
+    if not s.qwen_enabled:
+        raise HTTPException(status_code=422, detail="Qwen is not set up on the AI workspace engine "
+                                                    "(AIWS_QWEN_ENABLED is off)")
+    return s.agent_model_qwen
 
 
 @app.post(f"{PREFIX}/workspaces", dependencies=[Depends(require_engine_key)])
@@ -348,6 +361,7 @@ async def create_workspace(spec: str = Form(...), starter_zip: Optional[UploadFi
         raise HTTPException(status_code=422, detail=f"test_mode must be one of {', '.join(TEST_MODES)}")
     if w.test_mode in ("http", "io") and not get_settings().http_io_tests:
         raise HTTPException(status_code=422, detail="HTTP API tests and input/output cases are not enabled")
+    model_name = agent_model_name(w.agent) if w.ai_mode != "off" else ""
     zip_bytes = await starter_zip.read(starter.MAX_STARTER_BYTES + 1) if starter_zip else None
     try:
         brief = w.brief + detect.task_section(w.language, w.test_mode) if w.brief.strip() else w.brief
@@ -363,6 +377,7 @@ async def create_workspace(spec: str = Form(...), starter_zip: Optional[UploadFi
     record = {
         "label": w.label, "title": w.title, "ai_mode": w.ai_mode, "budget_usd": w.budget_usd,
         "requests_per_minute": w.requests_per_minute, "minutes": w.minutes, "language": w.language,
+        "agent": w.agent if model_name else "", "agent_model": model_name,
         "status": "starting", "created_at": now, "expires_at": now + w.minutes * 60,
     }
     # Recorded before Docker starts anything, so the reaper never takes it for a leftover.
@@ -370,14 +385,15 @@ async def create_workspace(spec: str = Form(...), starter_zip: Optional[UploadFi
     await r().sadd("aiws:active", wid)
     try:
         # The key outlives the end time by the grace period, so a late finish can still read its log.
-        key = (await litellm_client.create_key(wid, w.budget_usd, w.requests_per_minute, w.minutes + s.grace_minutes + 5)
+        key = (await litellm_client.create_key(wid, w.budget_usd, w.requests_per_minute, w.minutes + s.grace_minutes + 5,
+                                               model_name)
                if w.ai_mode != "off" else "")
         await r().hset(_key(wid), "llm_key", key)
         env = {
             "AIWS_AI_MODE": w.ai_mode,
             "AIWS_LLM_BASE_URL": f"http://{s.litellm_container}:4000",
             "AIWS_LLM_KEY": key,
-            "AIWS_LLM_MODEL": s.agent_model,
+            "AIWS_LLM_MODEL": model_name or s.agent_model,
             "AIWS_API_URL": s.workspace_api_url,
             "AIWS_WORKSPACE_TOKEN": ws_token,
         }
@@ -393,11 +409,13 @@ async def create_workspace(spec: str = Form(...), starter_zip: Optional[UploadFi
     await r().hset(_key(wid), mapping={"token": token, "ws_token": ws_token, "status": "running", **n})
     await r().set(f"aiws:token:{token}", wid, ex=ttl)
     await r().set(f"aiws:wstoken:{ws_token}", wid, ex=ttl)
-    log.info("workspace %s started (%s), AI %s", wid, w.label, w.ai_mode)
+    log.info("workspace %s started (%s), AI %s, agent %s", wid, w.label, w.ai_mode, model_name or "none")
     return {
         "workspace_id": wid,
         "ide_url": f"{s.public_base_url.rstrip('/')}/ide/{token}/",
         "expires_at": record["expires_at"],
+        "agent": record["agent"],
+        "agent_model": model_name,
     }
 
 
