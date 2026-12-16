@@ -128,11 +128,22 @@ async def _finish(workspace_id: str, reason: str) -> None:
         out.mkdir(parents=True, exist_ok=True)
         errors: List[str] = []
 
+        snapshot_from = "workspace"
         try:
+            if not await asyncio.to_thread(docker_manager.running, workspace_id):
+                raise RuntimeError("the workspace container is not running")
             await asyncio.to_thread(docker_manager.exec_in, workspace_id, ["aiws-timeline", "commit", "submit"])
             (out / "workspace.tar.gz").write_bytes(await asyncio.to_thread(docker_manager.snapshot, workspace_id))
         except Exception as e:  # noqa: BLE001
-            errors.append(f"project snapshot: {e}")
+            # A workspace that stopped still has the project on its volume: save it from there.
+            snapshot_from = "volume"
+            log.warning("workspace %s: saving the project from its volume (%s)", workspace_id, e)
+            try:
+                (out / "workspace.tar.gz").write_bytes(await asyncio.to_thread(
+                    docker_manager.snapshot_from_volume, workspace_id, data.get("language") or "general"))
+            except Exception as e2:  # noqa: BLE001
+                snapshot_from = ""
+                errors.append(f"project snapshot: {e}; from the volume: {e2}")
 
         key = data.get("llm_key", "")
         prompts: List[Dict[str, Any]] = []
@@ -152,7 +163,7 @@ async def _finish(workspace_id: str, reason: str) -> None:
         meta = {
             "workspace_id": workspace_id,
             **{k: v for k, v in data.items() if k not in PRIVATE_FIELDS},
-            "status": "finished", "finished_reason": reason, "finished_at": now,
+            "status": "finished", "finished_reason": reason, "finished_at": now, "snapshot_from": snapshot_from,
             **spend, "prompt_count": len(prompts), "event_count": len(events), "errors": errors,
         }
         (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
@@ -262,6 +273,10 @@ async def _reaper() -> None:
                     continue
                 elif now >= int(d["expires_at"]) + s.grace_minutes * 60:
                     _spawn(_finish(wid, "time over"))
+                elif not await asyncio.to_thread(docker_manager.running, wid):
+                    # The container exited or was killed. Finish it now, saving the project from its
+                    # volume; the idle check below cannot reach a stopped container and would call it idle.
+                    _spawn(_finish(wid, "workspace stopped"))
                 else:
                     beat = await _last_heartbeat(wid) or int(d["created_at"])
                     if now - max(beat, int(d["created_at"])) > s.idle_minutes * 60:
