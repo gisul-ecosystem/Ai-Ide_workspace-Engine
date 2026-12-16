@@ -190,19 +190,60 @@ def all_session_ids() -> List[str]:
     return sorted(i for i in ids if i)
 
 
-def exec_in(session_id: str, cmd: List[str]) -> Tuple[int, bytes, bytes]:
-    """Runs a command in the attempt's container as the workspace user. Returns (exit code, stdout, stderr)."""
-    container = _client().containers.get(names(session_id)["container"])
+def _exec(container, cmd: List[str]) -> Tuple[int, bytes, bytes]:
     res = container.exec_run(cmd, user="coder", demux=True)
     out, err = res.output if isinstance(res.output, tuple) else (res.output, b"")
     return res.exit_code, out or b"", err or b""
 
 
-def snapshot(session_id: str) -> bytes:
-    """A .tar.gz of project/ and .timeline.git, without installed packages and build output."""
+def exec_in(session_id: str, cmd: List[str]) -> Tuple[int, bytes, bytes]:
+    """Runs a command in the attempt's container as the workspace user. Returns (exit code, stdout, stderr)."""
+    return _exec(_client().containers.get(names(session_id)["container"]), cmd)
+
+
+def _tar_project(container) -> bytes:
     # GNU tar matches an unanchored --exclude name at any depth.
     excludes = [f"--exclude={d}" for d in SNAPSHOT_EXCLUDES]
-    code, out, err = exec_in(session_id, ["tar", "-czf", "-", "-C", WORK, *excludes, "project", ".timeline.git"])
+    code, out, err = _exec(container, ["tar", "-czf", "-", "-C", WORK, *excludes, "project", ".timeline.git"])
     if code not in (0, 1):  # 1: a file changed while being read, which is fine for a snapshot
         raise RuntimeError(err.decode(errors="ignore")[:500] or f"tar exited {code}")
     return out
+
+
+def snapshot(session_id: str) -> bytes:
+    """A .tar.gz of project/ and .timeline.git, without installed packages and build output."""
+    return _tar_project(_client().containers.get(names(session_id)["container"]))
+
+
+def snapshot_from_volume(session_id: str, language: str = "general") -> bytes:
+    """The same .tar.gz as snapshot(), read from the attempt's volume by a short-lived helper container.
+
+    For a workspace whose container is no longer running (it exited, or a command killed code-server,
+    its main process): commands cannot run in a stopped container, but the volume still holds
+    project/ and .timeline.git. The helper mounts the volume read-only and has no network."""
+    client = _client()
+    name = f"aiws-snap-{session_id}"
+    try:
+        client.containers.get(name).remove(force=True)
+    except NotFound:
+        pass
+    helper = client.containers.run(
+        image_for(language),
+        entrypoint=["sleep", "600"],
+        name=name,
+        user="coder",
+        network_mode="none",
+        mounts=[Mount(target=WORK, source=names(session_id)["volume"], type="volume", read_only=True)],
+        read_only=True,
+        cap_drop=["ALL"],
+        security_opt=["no-new-privileges:true"],
+        mem_limit="1g",
+        detach=True,
+    )
+    try:
+        return _tar_project(helper)
+    finally:
+        try:
+            helper.remove(force=True)
+        except Exception:  # noqa: BLE001 - the next call removes a leftover helper by name
+            log.warning("could not remove snapshot helper %s", name)

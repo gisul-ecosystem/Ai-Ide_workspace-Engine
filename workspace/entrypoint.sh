@@ -45,12 +45,24 @@ fi
 # /proc/1/environ, which is fine: it only reaches the one model, within this attempt's budget.
 unset AIWS_LLM_KEY
 
-exec code-server \
-  --extensions-dir "$extensions" \
-  --bind-addr 0.0.0.0:8080 \
-  --auth none \
-  --disable-telemetry \
-  --disable-update-check \
-  --disable-workspace-trust \
-  --disable-getting-started-override \
-  "$ws"
+# code-server runs on Node, so a command such as `pkill -f node` (which the AI agent has run to stop
+# the candidate's dev server) kills it too. As the container's main process that ended the attempt
+# early. This shell stays as the main process instead and starts code-server again; the browser
+# reconnects on its own and the project, terminals' files and Cline's history are kept.
+# On a container stop dumb-init sends SIGTERM to the whole group, so the loop ends with code-server.
+stopping=""
+trap 'stopping=1' TERM INT
+while :; do
+  code-server \
+    --extensions-dir "$extensions" \
+    --bind-addr 0.0.0.0:8080 \
+    --auth none \
+    --disable-telemetry \
+    --disable-update-check \
+    --disable-workspace-trust \
+    --disable-getting-started-override \
+    "$ws" || true
+  [ -n "$stopping" ] && exit 0
+  echo "code-server stopped; starting it again" >&2
+  sleep 1
+done
